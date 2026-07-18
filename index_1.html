@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Update Misi — PBB Bukuagen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --biru:      #0B2D6E;
+  --biru-mid:  #1A4BA8;
+  --biru-soft: #E8F0FB;
+  --kuning:    #FAC400;
+  --kuning-bg: rgba(250,196,0,0.10);
+  --kuning-bd: rgba(250,196,0,0.25);
+  --putih:     #FFFFFF;
+  --bg:        #F4F6FB;
+  --card:      #FFFFFF;
+  --border:    #E2E8F4;
+  --muted:     #8898B8;
+  --text:      #0F1C3F;
+  --text2:     #3D5080;
+  --success:   #0E9E6B;
+  --success-bg:#E6F7F2;
+  --danger:    #E04040;
+  --danger-bg: #FEF0F0;
+  --warn:      #D97706;
+  --warn-bg:   #FEF3E2;
+  --radius:    12px;
+  --radius-sm: 8px;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── LOADING ── */
+#loading {
+  position: fixed; inset: 0;
+  background: var(--biru);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px; z-index: 200;
+  transition: opacity 0.4s;
+}
+.spinner {
+  width: 36px; height: 36px;
+  border: 3px solid rgba(250,196,0,0.2);
+  border-top-color: var(--kuning);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#loading p { color: rgba(255,255,255,0.5); font-size: 13px; }
+
+/* ── TOP BAR ── */
+.topbar {
+  background: var(--biru);
+  padding: 0 1.5rem;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 10;
+}
+.topbar-brand { display: flex; align-items: center; gap: 10px; }
+.topbar-logo {
+  width: 32px; height: 32px;
+  background: var(--kuning);
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; color: var(--biru);
+}
+.topbar-name { font-size: 14px; font-weight: 700; color: white; }
+.topbar-month {
+  font-size: 12px; font-weight: 600;
+  color: var(--kuning);
+  background: rgba(250,196,0,0.12);
+  border: 1px solid rgba(250,196,0,0.2);
+  padding: 4px 12px; border-radius: 20px;
+}
+
+/* ── SEARCH HERO ── */
+.hero {
+  background: var(--biru);
+  padding: 2.5rem 1.5rem 3.5rem;
+  text-align: center;
+  position: relative; overflow: hidden;
+}
+.hero::after {
+  content: '';
+  position: absolute; bottom: -1px; left: 0; right: 0;
+  height: 28px;
+  background: var(--bg);
+  border-radius: 28px 28px 0 0;
+}
+.hero h1 {
+  font-size: clamp(1.4rem, 4vw, 1.9rem);
+  font-weight: 800; color: white;
+  margin-bottom: 0.4rem; line-height: 1.2;
+}
+.hero h1 span { color: var(--kuning); }
+.hero-sub { font-size: 0.88rem; color: rgba(255,255,255,0.5); margin-bottom: 1.75rem; }
+
+.search-wrap {
+  max-width: 420px; margin: 0 auto;
+  position: relative;
+}
+.search-input {
+  width: 100%;
+  padding: 14px 52px 14px 18px;
+  border-radius: 50px;
+  border: 2px solid transparent;
+  background: white;
+  font-size: 14px; font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--biru);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.search-input::placeholder {
+  color: var(--muted);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.search-input:focus { border-color: var(--kuning); }
+.search-btn {
+  position: absolute; right: 6px; top: 50%;
+  transform: translateY(-50%);
+  width: 38px; height: 38px;
+  background: var(--kuning);
+  border: none; border-radius: 50%;
+  cursor: pointer; display: flex;
+  align-items: center; justify-content: center;
+  transition: opacity 0.15s;
+}
+.search-btn:hover { opacity: 0.85; }
+.search-btn svg { width: 17px; height: 17px; stroke: var(--biru); stroke-width: 2.5; fill: none; }
+
+/* ── MAIN ── */
+.main { max-width: 680px; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
+
+/* ── EMPTY / ERROR states ── */
+.state-box {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 3rem 2rem;
+  text-align: center;
+}
+.state-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+.state-title { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 0.4rem; }
+.state-sub { font-size: 0.875rem; color: var(--muted); line-height: 1.6; }
+
+/* ── PROFILE CARD ── */
+.profile-card {
+  background: var(--biru);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 14px;
+}
+.profile-avatar {
+  width: 48px; height: 48px;
+  background: var(--kuning);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 800; color: var(--biru);
+  flex-shrink: 0;
+  font-family: 'JetBrains Mono', monospace;
+}
+.profile-name {
+  font-size: 1.1rem; font-weight: 800; color: white;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.05em;
+}
+.profile-tier {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 4px;
+  font-size: 11px; font-weight: 600;
+  color: var(--kuning);
+  background: rgba(250,196,0,0.12);
+  border: 1px solid rgba(250,196,0,0.2);
+  padding: 2px 10px; border-radius: 20px;
+}
+.profile-right { margin-left: auto; text-align: right; }
+.profile-no { font-size: 10px; color: rgba(255,255,255,0.35); margin-bottom: 3px; }
+.profile-no span {
+  font-family: 'JetBrains Mono', monospace;
+  color: rgba(255,255,255,0.55);
+}
+
+/* ── SUMMARY ROW ── */
+.summary-row {
+  display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 10px; margin-bottom: 1rem;
+}
+.summary-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 0.9rem 1rem;
+}
+.summary-num { font-size: 1.5rem; font-weight: 800; color: var(--biru); line-height: 1; margin-bottom: 3px; }
+.summary-lbl { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+/* ── SECTION HEADER ── */
+.section-hd {
+  display: flex; align-items: center; gap: 8px;
+  margin: 1.5rem 0 0.75rem;
+}
+.section-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--biru-mid); flex-shrink: 0;
+}
+.section-title { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* ── MISI CARD ── */
+.misi-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.1rem 1.25rem;
+  margin-bottom: 10px;
+}
+.misi-top {
+  display: flex; align-items: flex-start;
+  justify-content: space-between; gap: 10px;
+  margin-bottom: 0.9rem;
+}
+.misi-title { font-size: 0.925rem; font-weight: 700; color: var(--text); }
+.misi-subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700;
+  padding: 4px 11px; border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+}
+.badge-selesai { background: var(--success-bg); color: var(--success); }
+.badge-belum   { background: #F1F4FB; color: var(--muted); }
+.badge-warning { background: var(--warn-bg); color: var(--warn); }
+
+.misi-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.misi-stat {
+  background: var(--bg); border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+.misi-stat-val {
+  font-size: 1.2rem; font-weight: 800; color: var(--biru);
+  font-family: 'JetBrains Mono', monospace; line-height: 1;
+}
+.misi-stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.misi-stat-target { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+/* ── PROGRESS BAR ── */
+.progress-wrap { margin-top: 10px; }
+.progress-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 5px;
+}
+.progress-lbl { font-size: 11px; color: var(--muted); font-weight: 500; }
+.progress-pct { font-size: 11px; font-weight: 700; color: var(--biru); }
+.progress-bar {
+  height: 5px; background: var(--border);
+  border-radius: 4px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 4px;
+  background: var(--biru-mid);
+  transition: width 0.6s ease;
+}
+.progress-fill.done { background: var(--success); }
+.progress-fill.warn { background: var(--warn); }
+
+/* ── PLATFORM PILLS ── */
+.platform-row {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-top: 10px;
+}
+.platform-pill {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 20px; padding: 4px 10px;
+  font-size: 11px; font-weight: 600; color: var(--text2);
+}
+.platform-pill.has-video { border-color: var(--biru-mid); color: var(--biru-mid); background: var(--biru-soft); }
+.platform-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+}
+
+/* ── DEADLINE BANNER ── */
+.deadline-banner {
+  background: var(--kuning-bg); border: 1px solid var(--kuning-bd);
+  border-radius: var(--radius-sm); padding: 10px 14px;
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 1.25rem;
+}
+.deadline-lbl { font-size: 12px; color: var(--warn); font-weight: 600; }
+.deadline-date { font-size: 12px; font-weight: 800; color: var(--biru); font-family: 'JetBrains Mono', monospace; }
+
+/* ── RESPONSIVE ── */
+@media(max-width:480px) {
+  .misi-grid { grid-template-columns: 1fr; }
+  .summary-row { grid-template-columns: 1fr 1fr; }
+  .topbar { padding: 0 1rem; }
+  .hero { padding: 2rem 1rem 3rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="spinner"></div>
+  <p>Memuat data misi...</p>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-logo">PBB</div>
+    <span class="topbar-name">Komunitas Bukuagen</span>
+  </div>
+  <div class="topbar-month" id="topbar-month">Juli 2026</div>
+</div>
+
+<!-- HERO SEARCH -->
+<div class="hero">
+  <h1>Cek progress<br><span>misi kamu</span></h1>
+  <p class="hero-sub">Ketik kode anggota PBB kamu untuk lihat update misi</p>
+  <div class="search-wrap">
+    <input class="search-input" id="search-input" type="text"
+      placeholder="Contoh: AKSALPBB" maxlength="30"
+      autocomplete="off" autocorrect="off" spellcheck="false" />
+    <button class="search-btn" id="search-btn" onclick="doSearch()" aria-label="Cari">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main" id="main">
+  <div class="state-box" id="state-default">
+    <div class="state-icon">👆</div>
+    <div class="state-title">Masukkan kode anggota kamu</div>
+    <div class="state-sub">Ketik kode PBB kamu di kolom pencarian di atas,<br>lalu tekan Enter atau klik tombol cari.</div>
+  </div>
+
+  <div class="state-box" id="state-notfound" style="display:none">
+    <div class="state-icon">🔍</div>
+    <div class="state-title">Kode tidak ditemukan</div>
+    <div class="state-sub">Pastikan kode anggota yang kamu masukkan sudah benar.<br>Jika masalah berlanjut, hubungi tim KOL.</div>
+  </div>
+
+  <div id="result" style="display:none"></div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   KONFIGURASI — ganti 2 baris ini saja
+═══════════════════════════════════════════════ */
+const SHEET_ID = 'GANTI_DENGAN_SHEET_ID_KAMU';
+const API_KEY  = 'GANTI_DENGAN_API_KEY_KAMU';
+/* ═══════════════════════════════════════════════ */
+
+const SHEET_NAME  = 'Update Misi Juli 2026';
+const SHEET_RANGE = `'${SHEET_NAME}'!A1:AQ250`;
+
+let allRows = [];
+
+/* ── Fetch all data once ── */
+async function loadSheet() {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(SHEET_RANGE)}?key=${API_KEY}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  return json.values || [];
+}
+
+/* ── Column index map (0-based)
+   Row 2 (index 1) = header row we care about
+   A=0  B=1  C=2  D=3  E=4  F=5  G=6  H=7
+   I=8  J=9  K=10 L=11 M=12 N=13 O=14 P=15 Q=16
+   R=17 S=18 T=19 U=20 V=21 W=22 X=23 Y=24
+   Z=25 AA=26 AB=27 AC=28 AD=29 AE=30 AF=31 AG=32
+   AH=33 AI=34 AJ=35 AK=36 AL=37
+── */
+const C = {
+  NO: 0, KODE: 1, TIER: 2,
+  // Misi Wajib
+  W_VIDEO_DONE: 3, W_VIDEO_LOLOS: 4,
+  W_LIVE_DONE:  5, W_LIVE_LOLOS:  6,
+  W_STATUS:     7,
+  // Misi Spesial
+  SP_VIDEO_DONE:  8,  SP_VIDEO_LOLOS:  9,
+  SP_LIVE_DONE:   10, SP_LIVE_LOLOS:   11,
+  SP_STATUS:      12,
+  // Spesial BukuSimpan
+  BS_VIDEO_DONE:  13, BS_VIDEO_LOLOS:  14,
+  BS_LIVE_DONE:   15, BS_LIVE_LOLOS:   16,
+  BS_STATUS:      17,
+  // ShopeeVIDEO
+  SV_TARGET:      18, SV_DONE:         19, SV_STATUS: 20,
+  // ShopeeLIVE
+  SL_DONE:        21, SL_LOLOS:        22, SL_STATUS: 23,
+  // Top Influencer
+  TI_SVIDEO:      24, TI_SLIVE:        25,
+  // Flash Sale platform
+  FS_TIKTOK:      26, FS_IG:           27, FS_SHOPEE: 28,
+  FS_YT:          29, FS_FB:           30, FS_TOTAL:  31,
+  FS_LIVE_DONE:   32, FS_STATUS:       33,
+  // Panen Emas
+  PE_TARGET:      34, PE_DONE:         35, PE_STATUS: 36,
+  // Laskar Agen
+  LA_TARGET:      37, LA_DONE:         38, LA_STATUS: 39,
+};
+
+function get(row, col) { return (row[col] || '').toString().trim(); }
+
+function pct(done, target) {
+  const d = parseFloat(done) || 0;
+  const t = parseFloat(target) || 0;
+  if (t <= 0) return 0;
+  return Math.min(100, Math.round((d / t) * 100));
+}
+
+function fmtDuration(str) {
+  if (!str || str === '0:00:00' || str === '00:00:00') return '0 jam';
+  const parts = str.split(':');
+  const h = parseInt(parts[0]) || 0;
+  const m = parseInt(parts[1]) || 0;
+  if (h === 0 && m === 0) return '0 jam';
+  if (m === 0) return `${h} jam`;
+  return `${h} jam ${m} mnt`;
+}
+
+function badge(status) {
+  if (status === 'SUDAH SELESAI') return `<span class="badge badge-selesai">✓ Selesai</span>`;
+  if (status === 'BELUM SELESAI') return `<span class="badge badge-belum">Belum selesai</span>`;
+  return `<span class="badge badge-warning">${status || '–'}</span>`;
+}
+
+function progressBar(p, extraClass = '') {
+  const cls = p >= 100 ? 'done' : p > 0 ? extraClass : '';
+  return `
+    <div class="progress-wrap">
+      <div class="progress-header">
+        <span class="progress-lbl">Progress</span>
+        <span class="progress-pct">${p}%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill ${cls}" style="width:${p}%"></div></div>
+    </div>`;
+}
+
+function buildResult(row) {
+  const kode  = get(row, C.KODE);
+  const tier  = get(row, C.TIER);
+  const no    = get(row, C.NO);
+
+  /* avatar initials */
+  const initials = kode.replace(/[^A-Z]/gi,'').slice(0,2).toUpperCase() || '??';
+
+  /* ── counts for summary ── */
+  const statuses = [C.W_STATUS, C.SP_STATUS, C.BS_STATUS, C.SV_STATUS, C.SL_STATUS, C.FS_STATUS, C.PE_STATUS, C.LA_STATUS];
+  const totalMisi   = statuses.length;
+  const selesaiMisi = statuses.filter(c => get(row, c) === 'SUDAH SELESAI').length;
+
+  /* ── Misi Wajib ── */
+  const wVideoD  = get(row, C.W_VIDEO_DONE);
+  const wVideoL  = get(row, C.W_VIDEO_LOLOS);
+  const wLiveD   = fmtDuration(get(row, C.W_LIVE_DONE));
+  const wLiveL   = fmtDuration(get(row, C.W_LIVE_LOLOS));
+  const wStatus  = get(row, C.W_STATUS);
+
+  /* ── Misi Spesial ── */
+  const spVideoD = get(row, C.SP_VIDEO_DONE);
+  const spVideoL = get(row, C.SP_VIDEO_LOLOS);
+  const spLiveD  = fmtDuration(get(row, C.SP_LIVE_DONE));
+  const spLiveL  = fmtDuration(get(row, C.SP_LIVE_LOLOS));
+  const spStatus = get(row, C.SP_STATUS);
+
+  /* ── BukuSimpan ── */
+  const bsVideoD = get(row, C.BS_VIDEO_DONE);
+  const bsVideoL = get(row, C.BS_VIDEO_LOLOS);
+  const bsLiveD  = fmtDuration(get(row, C.BS_LIVE_DONE));
+  const bsStatus = get(row, C.BS_STATUS);
+
+  /* ── ShopeeVIDEO ── */
+  const svTarget = get(row, C.SV_TARGET);
+  const svDone   = get(row, C.SV_DONE);
+  const svStatus = get(row, C.SV_STATUS);
+  const svPct    = pct(svDone, svTarget);
+
+  /* ── ShopeeLIVE ── */
+  const slDone   = fmtDuration(get(row, C.SL_DONE));
+  const slLolos  = fmtDuration(get(row, C.SL_LOLOS));
+  const slStatus = get(row, C.SL_STATUS);
+
+  /* ── Flash Sale ── */
+  const fsTiktok = get(row, C.FS_TIKTOK);
+  const fsIG     = get(row, C.FS_IG);
+  const fsShopee = get(row, C.FS_SHOPEE);
+  const fsYT     = get(row, C.FS_YT);
+  const fsFB     = get(row, C.FS_FB);
+  const fsTotal  = get(row, C.FS_TOTAL);
+  const fsLive   = fmtDuration(get(row, C.FS_LIVE_DONE));
+  const fsStatus = get(row, C.FS_STATUS);
+
+  /* ── Panen Emas ── */
+  const peTarget = get(row, C.PE_TARGET);
+  const peDone   = get(row, C.PE_DONE);
+  const peStatus = get(row, C.PE_STATUS);
+  const pePct    = pct(peDone, peTarget);
+
+  /* ── Laskar Agen ── */
+  const laTarget = get(row, C.LA_TARGET);
+  const laDone   = get(row, C.LA_DONE);
+  const laStatus = get(row, C.LA_STATUS);
+  const laPct    = pct(laDone, laTarget);
+
+  /* ── Platform pills for Flash Sale ── */
+  function pill(label, val) {
+    const n = parseInt(val) || 0;
+    const cls = n > 0 ? 'has-video' : '';
+    return `<div class="platform-pill ${cls}"><span class="platform-num">${n}</span> ${label}</div>`;
+  }
+
+  return `
+    <div class="profile-card">
+      <div class="profile-avatar">${initials}</div>
+      <div>
+        <div class="profile-name">${kode}</div>
+        <div class="profile-tier">Tier ${tier || '–'}</div>
+      </div>
+      <div class="profile-right">
+        <div class="profile-no">No. Anggota</div>
+        <div class="profile-no"><span>#${no || '–'}</span></div>
+      </div>
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-card">
+        <div class="summary-num">${selesaiMisi}</div>
+        <div class="summary-lbl">Misi selesai</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-num">${totalMisi - selesaiMisi}</div>
+        <div class="summary-lbl">Belum selesai</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-num">${Math.round((selesaiMisi/totalMisi)*100)}%</div>
+        <div class="summary-lbl">Progres total</div>
+      </div>
+    </div>
+
+    <!-- MISI WAJIB -->
+    <div class="section-hd"><div class="section-dot"></div><span class="section-title">Misi Wajib</span></div>
+    <div class="misi-card">
+      <div class="misi-top">
+        <div>
+          <div class="misi-title">Video + Live Streaming</div>
+          <div class="misi-subtitle">Misi utama bulan ini</div>
+        </div>
+        ${badge(wStatus)}
+      </div>
+      <div class="misi-grid">
+        <div class="misi-stat">
+          <div class="misi-stat-val">${wVideoD || '0'}</div>
+          <div class="misi-stat-lbl">Video dikirim</div>
+          <div class="misi-stat-target">Lolos: ${wVideoL || '0'}</div>
+        </div>
+        <div class="misi-stat">
+          <div class="misi-stat-val">${wLiveD}</div>
+          <div class="misi-stat-lbl">Durasi Live</div>
+          <div class="misi-stat-target">Lolos: ${wLiveL}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MISI SPESIAL -->
+    <div class="section-hd"><div class="section-dot"></div><span class="section-title">Misi Spesial</span></div>
+    <div class="misi-card">
+      <div class="misi-top">
+        <div>
+          <div class="misi-title">Misi Spesial Reguler</div>
+          <div class="misi-subtitle">Video & Live Streaming Spesial</div>
+        </div>
+        ${badge(spStatus)}
+      </div>
+      <div class="misi-grid">
+        <div class="misi-stat">
+          <div class="misi-stat-val">${spVideoD || '0'}</div>
+          <div class="misi-stat-lbl">Video dikirim</div>
+          <div class="misi-stat-target">Lolos: ${spVideoL || '0'}</div>
+        </div>
+        <div class="misi-stat">
+          <div class="misi-stat-val">${spLiveD}</div>
+          <div class="misi-stat-lbl">Durasi Live</div>
+          <div class="misi-stat-target">Lolos: ${spLiveL}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="misi-card">
+      <div class="misi-top">
+        <div>
+          <div class="misi-title">Misi Spesial BukuSimpan</div>
+          <div class="misi-subtitle">Video & Live Streaming BukuSimpan</div>
+        </div>
+        ${badge(bsStatus)}
+      </div>
+      <div class="misi-grid">
+        <div class="misi-stat">
+          <div class="misi-stat-val">${bsVideoD || '0'}</div>
+          <div class="misi-stat-lbl">Video dikirim</div>
+          <div class="misi-stat-target">Lolos: ${bsVideoL || '0'}</div>
+        </div>
+        <div class="misi-stat">
+          <div class="misi-stat-val">${bsLiveD}</div>
+          <div class="misi-stat-lbl">Durasi Live</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHOPEEVIDEO -->
+    <div class="section-hd"><div class="section-dot"></div><span class="section-title">Misi ShopeeVIDEO</span></div>
+    <div class="misi-card">
+      <div class="misi-top">
+        <div>
+          <div class="misi-title">ShopeeVIDEO Juli 2026</div>
+          <div class="misi-subtitle">Target: ${svTarget || '–'} video</div>
+        </div>
+        ${badge(svStatus)}
+      </div>
+      <div class="misi-grid">
+        <div class="misi-stat">
+          <div class="misi-stat-val">${svDone || '0'}</div>
+          <div class="misi-stat-lbl">Video dikirim</div>
+          <div class="misi-stat-target">Target: ${svTarget || '–'}</div>
+        </div>
+        <div class="misi-stat">
+          <div class="misi-stat-val">${svPct}%</div>
+          <div class="misi-stat-lbl">Progress</div>
+        </div>
+      </div>
+      ${progressBar(svPct)}
+    </div>
+
+    <!-- SHOPEELIVE -->
+    <div class="section-hd"><div class="section-dot"></div><span class="section-title">Misi ShopeeLIVE</span></div>
+    <div class="misi-card">
+      <div class="misi-top">
+        <div>
+          <div class="misi-title">ShopeeLIVE Juli 2026</div>
+          <div class="misi-subtitle">Durasi Live Streaming</div>
+        </div>
+        ${badge(slStatus)}
+      </div>
+      <div class="misi-grid">
+        <div class="misi-stat">
+          <div class="misi-stat-val">${slDone}</div>
+          <div class="misi-stat-lbl">Durasi Live</div>
+        </div>
+        <div class="misi-stat">
+          <div class="misi-stat-val">${slLolos}</div>
+          <div class="misi-stat-lbl">Durasi Lolos</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLASH SALE -->
+    <div class="section-hd"><div class="section-dot"></div><span class="section-title">Misi Flash Sale</span></div>
+    <div class="misi-card">
+      <div class="misi-top">
+        <div>
+          <div class="misi-title">Flash Sale Juli 2026</div>
+          <div class="misi-subtitle">Total: ${fsTotal || '0'} video · Live: ${fsLive}</div>
+        </div>
+        ${badge(fsStatus)}
+      </div>
+      <div class="platform-row">
+        ${pill('TikTok', fsTiktok)}
+        ${pill('Instagram', fsIG)}
+        ${pill('Shopee', fsShopee)}
+        ${pill('YouTube', fsYT)}
+        ${pill('Facebook', fsFB)}
+      </div>
+    </div>
+
+    <!-- PANEN EMAS -->
+    <div class="section-hd"><div class="section-dot"></div><span class="section-title">Misi Panen Emas</span></div>
+    <div class="misi-card">
+      <div class="misi-top">
+        <div>
+          <div class="misi-title">Panen Emas 7.7 Juli 2026</div>
+          <div class="misi-subtitle">Target: ${peTarget || '–'} video</div>
+        </div>
+        ${badge(peStatus)}
+      </div>
+      <div class="misi-grid">
+        <div class="misi-stat">
+          <div class="misi-stat-val">${peDone || '0'}</div>
+          <div class="misi-stat-lbl">Video dikirim</div>
+          <div class="misi-stat-target">Target: ${peTarget || '–'}</div>
+        </div>
+        <div class="misi-stat">
+          <div class="misi-stat-val">${pePct}%</div>
+          <div class="misi-stat-lbl">Progress</div>
+        </div>
+      </div>
+      ${progressBar(pePct)}
+    </div>
+
+    <!-- LASKAR AGEN -->
+    <div class="section-hd"><div class="section-dot"></div><span class="section-title">Misi Laskar Agen</span></div>
+    <div class="misi-card">
+      <div class="misi-top">
+        <div>
+          <div class="misi-title">Laskar Agen Juara</div>
+          <div class="misi-subtitle">Target: ${laTarget || '–'} video</div>
+        </div>
+        ${badge(laStatus)}
+      </div>
+      <div class="misi-grid">
+        <div class="misi-stat">
+          <div class="misi-stat-val">${laDone || '0'}</div>
+          <div class="misi-stat-lbl">Video dikirim</div>
+          <div class="misi-stat-target">Target: ${laTarget || '–'}</div>
+        </div>
+        <div class="misi-stat">
+          <div class="misi-stat-val">${laPct}%</div>
+          <div class="misi-stat-lbl">Progress</div>
+        </div>
+      </div>
+      ${progressBar(laPct)}
+    </div>
+
+    <div class="deadline-banner">
+      <span class="deadline-lbl">⏰ Deadline misi bulan ini</span>
+      <span class="deadline-date">31 Juli 2026</span>
+    </div>
+  `;
+}
+
+/* ── Search logic ── */
+function doSearch() {
+  const q = document.getElementById('search-input').value.trim().toUpperCase();
+  if (!q) return;
+
+  document.getElementById('state-default').style.display  = 'none';
+  document.getElementById('state-notfound').style.display = 'none';
+  document.getElementById('result').style.display         = 'none';
+
+  const found = allRows.find(r => (r[C.KODE] || '').toString().trim().toUpperCase() === q);
+
+  if (!found) {
+    document.getElementById('state-notfound').style.display = 'block';
+    return;
+  }
+
+  document.getElementById('result').innerHTML = buildResult(found);
+  document.getElementById('result').style.display = 'block';
+
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ── Init ── */
+async function init() {
+  try {
+    const raw = await loadSheet();
+    /* Data starts at row 5 (index 4) — rows 1-4 are headers */
+    allRows = raw.slice(4).filter(r => r && r[1]);
+
+    document.getElementById('loading').style.opacity = '0';
+    setTimeout(() => document.getElementById('loading').style.display = 'none', 400);
+
+  } catch (err) {
+    document.getElementById('loading').innerHTML =
+      `<div style="text-align:center;padding:2rem;color:white">
+        <div style="font-size:2rem;margin-bottom:1rem">⚠️</div>
+        <div style="font-weight:700;margin-bottom:0.5rem">Gagal memuat data</div>
+        <div style="font-size:13px;opacity:0.6">${err.message}</div>
+       </div>`;
+    console.error(err);
+  }
+}
+
+/* ── Enter key support ── */
+document.getElementById('search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+});
+
+init();
+</script>
+</body>
+</html>
